@@ -35,7 +35,13 @@ def validate(line: str) -> None:
         raise ValueError("line contains a control character")
     if not any(ch.isalpha() for ch in line):
         raise ValueError("line must contain at least one letter")
-    line.encode("utf-8")  # raises if the line is not valid UTF-8
+    data = line.encode("utf-8")  # raises if the line is not valid UTF-8
+    if len(data) > MAX_CHARS:
+        raise ValueError(
+            f"line is {len(data)} UTF-8 bytes, gate needs at most {MAX_CHARS}"
+        )
+    if "  " in line:
+        raise ValueError("line contains a double space")
 
 
 def main() -> int:
@@ -50,6 +56,9 @@ def main() -> int:
         on_disk = f.read()
     if on_disk != data:
         raise RuntimeError("read-back check failed: bytes on disk differ")
+    # Prove the bytes on disk pass the gate as written, not just that
+    # they match what we intended to write.
+    validate(on_disk.decode("utf-8"))
     print(
         f"wrote {path} ({len(data)} bytes, "
         f"sha256 {hashlib.sha256(data).hexdigest()})"
